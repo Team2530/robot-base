@@ -420,173 +420,195 @@ public class SwerveSubsystem extends SubsystemBase {
                             0.02,
                             0.035
                         )
+                    );                  
+                    SmartDashboard.putNumberArray(
+                        "QuestNav/Tracking",
+                        new double[] {
+                            questRobotPose.getX(),
+                            questRobotPose.getY(),
+                            questRobotPose.getZ(),
+                            questRobotPose.getRotation().getX(),
+                            questRobotPose.getRotation().getY(),
+                            questRobotPose.getRotation().getZ()
+                        }
                     );
                 }
+                
+                SmartDashboard.putBoolean(
+                    "QuestNav/Tracking",
+                    frame.isTracking()
+                );
             }
         }
 
-        ArrayList<Reading> mt1Readings = RobotContainer.limelightSubsystem
-            .getMT1Readings();
-        ArrayList<Reading> mt2Readings = RobotContainer.limelightSubsystem
-            .getMT2Readings();
+        SmartDashboard.putBoolean(
+            "QuestNav/Connected", 
+            questNav.isConnected()
+        );
 
-        ArrayList<Reading> mt2Filtered = new ArrayList<>();
 
-        // VALIDATE MT2 READINGS
-        for (Reading reading : mt2Readings) {
-            boolean added;
+        // ArrayList<Reading> mt1Readings = RobotContainer.limelightSubsystem
+        //     .getMT1Readings();
+        // ArrayList<Reading> mt2Readings = RobotContainer.limelightSubsystem
+        //     .getMT2Readings();
 
-            // Add Timestamp Validation to Reject Old Poses
-            double timestamp = reading.getEstimate().timestampSeconds;
-            double now = Timer.getTimestamp();
-            double age = now - timestamp;
+        // ArrayList<Reading> mt2Filtered = new ArrayList<>();
 
-            Optional<Pose2d> predictedPose = swerveDrive.swerveDrivePoseEstimator.sampleAt(timestamp);
+        // // VALIDATE MT2 READINGS
+        // for (Reading reading : mt2Readings) {
+        //     boolean added;
 
-            // Add Deviation Validation to Reject Poses that have Varied too Far
-            boolean validPoseDeviation = false;
+        //     // Add Timestamp Validation to Reject Old Poses
+        //     double timestamp = reading.getEstimate().timestampSeconds;
+        //     double now = Timer.getTimestamp();
+        //     double age = now - timestamp;
 
-            if (predictedPose.isPresent()) {
-                double poseError = predictedPose.get()
-                    .getTranslation()
-                    .getDistance(reading.getEstimate().pose.getTranslation());
+        //     Optional<Pose2d> predictedPose = swerveDrive.swerveDrivePoseEstimator.sampleAt(timestamp);
 
-                validPoseDeviation = poseError < 
-                    LimelightConstants.DEVIATION_VALIDATION_THRESHOLD.in(Meters);
+        //     // Add Deviation Validation to Reject Poses that have Varied too Far
+        //     boolean validPoseDeviation = false;
 
-                SmartDashboard.putNumber(
-                    "Odometry/" + reading.getLimelightId() + "/poseError",
-                    poseError
-                );
-            }
+        //     if (predictedPose.isPresent()) {
+        //         double poseError = predictedPose.get()
+        //             .getTranslation()
+        //             .getDistance(reading.getEstimate().pose.getTranslation());
 
-            boolean validTimestamp =
-                Double.isFinite(timestamp)
-                && Double.isFinite(age)
-                && age >= 0
-                && age < LimelightConstants.TIMESTAMP_VALIDATION_THRESHOLD.in(Seconds);
+        //         validPoseDeviation = poseError < 
+        //             LimelightConstants.DEVIATION_VALIDATION_THRESHOLD.in(Meters);
 
-            //Reject Poses if they are outside the field boundaries.
-            boolean validFieldPose = (
-                0 < reading.getEstimate().pose.getX()
-                && reading.getEstimate().pose.getX()
-                    < MetaConstants.Field.LENGTH.in(Meters)
-                ) && (
-                0 < reading.getEstimate().pose.getY()
-                && reading.getEstimate().pose.getY()
-                    < MetaConstants.Field.WIDTH.in(Meters)
-                );
+        //         SmartDashboard.putNumber(
+        //             "Odometry/" + reading.getLimelightId() + "/poseError",
+        //             poseError
+        //         );
+        //     }
+
+        //     boolean validTimestamp =
+        //         Double.isFinite(timestamp)
+        //         && Double.isFinite(age)
+        //         && age >= 0
+        //         && age < LimelightConstants.TIMESTAMP_VALIDATION_THRESHOLD.in(Seconds);
+
+        //     //Reject Poses if they are outside the field boundaries.
+        //     boolean validFieldPose = (
+        //         0 < reading.getEstimate().pose.getX()
+        //         && reading.getEstimate().pose.getX()
+        //             < MetaConstants.Field.LENGTH.in(Meters)
+        //         ) && (
+        //         0 < reading.getEstimate().pose.getY()
+        //         && reading.getEstimate().pose.getY()
+        //             < MetaConstants.Field.WIDTH.in(Meters)
+        //         );
           
-            // Reject Poses if the robot is spinning too fast, 
-            boolean validSpinSpeed = RobotContainer.swerveDriveSubsystem
-                    .getAngularVelocity()
-                    .abs(RadiansPerSecond) < (2 * Math.PI);
+        //     // Reject Poses if the robot is spinning too fast, 
+        //     boolean validSpinSpeed = RobotContainer.swerveDriveSubsystem
+        //             .getAngularVelocity()
+        //             .abs(RadiansPerSecond) < (2 * Math.PI);
 
-            if (
-                reading.getEstimate().tagCount >= 2
-                && validTimestamp
-                && validPoseDeviation
-                && validFieldPose
-                && validSpinSpeed
-            ) {
-                mt2Filtered.add(reading);
-                added = true;
-            } else {
-                added = false;
-            }
+        //     if (
+        //         reading.getEstimate().tagCount >= 2
+        //         && validTimestamp
+        //         && validPoseDeviation
+        //         && validFieldPose
+        //         && validSpinSpeed
+        //     ) {
+        //         mt2Filtered.add(reading);
+        //         added = true;
+        //     } else {
+        //         added = false;
+        //     }
 
-            SmartDashboard.putBoolean(
-                "Odometry/" + reading.getLimelightId() + "/added",
-                added
-            );
-            SmartDashboard.putNumber(
-                "Odometry/" + reading.getLimelightId() + "/timestampAge",
-                age
-            );
-            SmartDashboard.putBoolean(
-                "Odometry/" + reading.getLimelightId() + "/validTimestamp",
-                validTimestamp
-            );
-            SmartDashboard.putBoolean(
-                "Odometry/" + reading.getLimelightId() + "/validPoseDeviation",
-                validPoseDeviation
-            );
-            SmartDashboard.putBoolean(
-                "Odometry/" + reading.getLimelightId() + "/validFieldPose",
-                validFieldPose
-            );
-            SmartDashboard.putBoolean(
-                "Odometry/" + reading.getLimelightId() + "/validSpinSpeed",
-                validSpinSpeed
-            );
-        }
+        //     SmartDashboard.putBoolean(
+        //         "Odometry/" + reading.getLimelightId() + "/added",
+        //         added
+        //     );
+        //     SmartDashboard.putNumber(
+        //         "Odometry/" + reading.getLimelightId() + "/timestampAge",
+        //         age
+        //     );
+        //     SmartDashboard.putBoolean(
+        //         "Odometry/" + reading.getLimelightId() + "/validTimestamp",
+        //         validTimestamp
+        //     );
+        //     SmartDashboard.putBoolean(
+        //         "Odometry/" + reading.getLimelightId() + "/validPoseDeviation",
+        //         validPoseDeviation
+        //     );
+        //     SmartDashboard.putBoolean(
+        //         "Odometry/" + reading.getLimelightId() + "/validFieldPose",
+        //         validFieldPose
+        //     );
+        //     SmartDashboard.putBoolean(
+        //         "Odometry/" + reading.getLimelightId() + "/validSpinSpeed",
+        //         validSpinSpeed
+        //     );
+        // }
 
-        // ADD MT2 READINGS
-        if (mt2Filtered.size() > 0) {
-            // average the readings to get dissonance
-            Translation2d averaged = new Translation2d();
-            for (Reading filtered : mt2Filtered) {
-                averaged = averaged.plus(
-                    filtered.getEstimate()
-                        .pose
-                        .getTranslation()
-                );
-            }
+        // // ADD MT2 READINGS
+        // if (mt2Filtered.size() > 0) {
+        //     // average the readings to get dissonance
+        //     Translation2d averaged = new Translation2d();
+        //     for (Reading filtered : mt2Filtered) {
+        //         averaged = averaged.plus(
+        //             filtered.getEstimate()
+        //                 .pose
+        //                 .getTranslation()
+        //         );
+        //     }
 
-            averaged = averaged.div(mt2Filtered.size());
+        //     averaged = averaged.div(mt2Filtered.size());
 
-            double xDissonance = 0.0;
-            double yDissonance = 0.0;
+        //     double xDissonance = 0.0;
+        //     double yDissonance = 0.0;
 
-            for (Reading filtered : mt2Filtered) {
-                Translation2d translation = filtered.getEstimate().pose.getTranslation();
+        //     for (Reading filtered : mt2Filtered) {
+        //         Translation2d translation = filtered.getEstimate().pose.getTranslation();
 
-                xDissonance += Math.pow(
-                    translation.getX() - averaged.getX(), 2
-                );
+        //         xDissonance += Math.pow(
+        //             translation.getX() - averaged.getX(), 2
+        //         );
 
-                yDissonance += Math.pow(
-                    translation.getY() - averaged.getY(), 2
-                );
-            }
+        //         yDissonance += Math.pow(
+        //             translation.getY() - averaged.getY(), 2
+        //         );
+        //     }
 
-            xDissonance = Math.max(xDissonance / mt2Filtered.size(), 0.024);
-            yDissonance = Math.max(yDissonance / mt2Filtered.size(), 0.024);
+        //     xDissonance = Math.max(xDissonance / mt2Filtered.size(), 0.024);
+        //     yDissonance = Math.max(yDissonance / mt2Filtered.size(), 0.024);
 
-            SmartDashboard.putNumber("Odometry/xDissonance", xDissonance);
-            SmartDashboard.putNumber("Odometry/yDissonance", yDissonance);
+        //     SmartDashboard.putNumber("Odometry/xDissonance", xDissonance);
+        //     SmartDashboard.putNumber("Odometry/yDissonance", yDissonance);
             
-            // Clamp TranslationDissonance to prevent over or underconfidence.
-            double xTranslationDissonance = MathUtil.clamp(
-                Math.pow(xDissonance / 0.04, 3),
-                0.5,
-                10.0
-            );
+        //     // Clamp TranslationDissonance to prevent over or underconfidence.
+        //     double xTranslationDissonance = MathUtil.clamp(
+        //         Math.pow(xDissonance / 0.04, 3),
+        //         0.5,
+        //         10.0
+        //     );
 
-            double yTranslationDissonance = MathUtil.clamp(
-                Math.pow(yDissonance / 0.04, 3),
-                0.5,
-                10.0
-            );
+        //     double yTranslationDissonance = MathUtil.clamp(
+        //         Math.pow(yDissonance / 0.04, 3),
+        //         0.5,
+        //         10.0
+        //     );
 
-            for (Reading filtered: mt2Filtered) {
-                PoseEstimate estimate = filtered.getEstimate();
-                double[] stddevs = filtered.getStddevs();
+        //     for (Reading filtered: mt2Filtered) {
+        //         PoseEstimate estimate = filtered.getEstimate();
+        //         double[] stddevs = filtered.getStddevs();
 
-                double questTrustScale = questNav.isTracking() ? 3.0 : 1.0;
+        //         double questTrustScale = questNav.isTracking() ? 3.0 : 1.0;
 
-                swerveDrive.addVisionMeasurement(
-                    estimate.pose,
-                    estimate.timestampSeconds,
-                    VecBuilder.fill(
-                        stddevs[0] * xTranslationDissonance * questTrustScale,
-                        stddevs[1] * yTranslationDissonance * questTrustScale,
-                        999999 // stddevs[2] 
-                    )
-                );
+        //         swerveDrive.addVisionMeasurement(
+        //             estimate.pose,
+        //             estimate.timestampSeconds,
+        //             VecBuilder.fill(
+        //                 stddevs[0] * xTranslationDissonance * questTrustScale,
+        //                 stddevs[1] * yTranslationDissonance * questTrustScale,
+        //                 999999 // stddevs[2] 
+        //             )
+        //         );
 
-            }
-        }
+        //     }
+        // }
 
         posePublisher.set(getPose());
 
